@@ -1,0 +1,17 @@
+node_modules/
+dist/
+.venv/
+__pycache__/
+*.py[cod]
+.ruff_cache/
+.pytest_cache/
+.DS_Store
+*.log
+.env*
+*.session*
+*.sqlite*
+*.db*
+*.pem
+*.key
+*.secret
+.tg-analytic/

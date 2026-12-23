@@ -1,0 +1,18 @@
+{
+  "name": "ag2gram-prototype",
+  "private": true,
+  "type": "module",
+  "scripts": { "build": "vite build --logLevel error" },
+  "dependencies": {
+    "@ag-ui/client": "1.0.5",
+    "@copilotkit/react-core": "1.93.1",
+    "@copilotkit/runtime": "1.93.1",
+    "@hono/node-server": "^1.19.0",
+    "@tma.js/init-data-node": "^2.0.0",
+    "hono": "^4.12.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "vite": "^7.3.0",
+    "zod": "^3.25.0"
+  }
+}

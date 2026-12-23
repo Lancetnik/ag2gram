@@ -1,0 +1,20 @@
+:root { font: 16px/1.4 -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; color: #122b44; background: #dce8f1; }
+* { box-sizing: border-box; }
+body, h1, p { margin: 0; }
+button, input { font: inherit; border: 0; outline-offset: 3px; }
+button { cursor: pointer; }
+button:disabled { opacity: .45; cursor: wait; }
+main { margin: 0 auto; max-width: 485px; background: linear-gradient(160deg,#e1f3fc,#dee7f9); min-height: 100dvh; display: flex; flex-direction: column; }
+header, form { padding: 12px 16px; display: flex; gap: 12px; align-items: center; background: #fff; }
+h1 { font-size: 17px; font-weight: 700; line-height: 1.1; }
+small, .reset { font-size: 13px; color: #1473b4; }
+.reset { margin-left: auto; background-color: #edf7ff; border-radius: 20px; padding: 8px 13px; }
+.logo, form button { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; font-size: 21px; font-weight: 700; color: white; background: linear-gradient(155deg,#30b6ed,#2568de); }
+section { flex: 1; padding: 14px 10px 0; }
+.bubble { padding: 10px 14px; margin-bottom: 10px; background: white; border-radius: 19px 19px 19px 5px; max-width: 85%; width: fit-content; overflow-wrap: anywhere; }
+.user { margin-left: auto; border-radius: 19px 19px 5px; background: #296ee1; color: white; }
+.frame { margin-bottom: 10px; border-radius: 19px; background: white; overflow: hidden; }
+form { margin: 12px; padding: 6px 6px 6px 16px; border-radius: 28px; }
+form input { flex: 1; min-width: 0; color: inherit; background: transparent; }
+footer { display: flex; gap: 9px; justify-content: center; margin: 4px 0 12px; color: #486280; font-size: 12px; }
+@media (min-width: 540px) { main { margin: 24px auto; border-radius: 24px; overflow: hidden; min-height: min(680px, 90dvh); box-shadow: 0 16px 70px #27446725; } }
