@@ -1,0 +1,640 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AG2gram</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font: 15px/1.34 -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      color: #f5f7fa;
+      background: #18232e;
+      --blue: #39afff;
+      --muted: #9fb3c4;
+      --bar: 58px;
+    }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body, h1, p { margin: 0; }
+    body { height: 100dvh; overflow: hidden; }
+    button, input { font: inherit; color: inherit; border: 0; padding: 0; background: none; }
+    button, a { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+    :focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; }
+    button:disabled { opacity: .5; cursor: default; }
+    svg { display: block; flex: none; width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .glass {
+      background: #14202de0;
+      border: 1px solid #90bad038;
+      box-shadow: 0 2px 6px #0001;
+      border-radius: 24px;
+      backdrop-filter: blur(15px);
+      -webkit-backdrop-filter: blur(15px);
+    }
+    body::before { content: ''; position: absolute; z-index: 2; inset: 0 0 auto; height: var(--bar); background: linear-gradient(#18232ef5, #18232e80 72%, transparent); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); mask-image: linear-gradient(#000 65%, transparent); pointer-events: none; }
+    .bar { position: absolute; z-index: 3; inset: 6px 6px auto; display: flex; gap: 8px; align-items: center; pointer-events: none; }
+    .bar > * { pointer-events: auto; }
+    .profile, .pin, .actions, .search { display: flex; align-items: center; height: 44px; min-width: 0; }
+    .profile { flex: 1; padding: 4px 13px 4px 4px; gap: 8px; }
+    .avatar { flex: none; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-weight: 600; background: linear-gradient(155deg,#48bebc,#286fa1); }
+    .avatar img { width: 100%; height: 100%; border-radius: inherit; }
+    .label { flex: 1; min-width: 0; }
+    h1, .subtitle, .pin span { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+    h1, .pin strong { font-size: 14px; font-weight: 550; }
+    .subtitle { font-size: 12px; color: #b0c6d9; }
+    .pin { display: none; flex: 1; text-align: left; padding: 0 12px 0 19px; gap: 12px; font-size: 13px; }
+    .pin .label { padding-left: 9px; border-left: 2px solid #dfeefa; }
+    .actions { margin-left: auto; padding: 0 3px; flex: none; }
+    .icon { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; }
+    .icon:hover, .menu button:hover, .comments:hover { background: #ffffff10; }
+    #find { display: none; }
+    .fullscreen #display { display: none; }
+    .tray #feed { visibility: hidden; height: var(--reader-height); }
+    .tray #latest, .tray #notice, .tray .pin, .tray .actions > :not(#fold) { display: none; }
+    .tray .profile { flex: 1; }
+    .tray .glass { background: none; border-color: transparent; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
+    .tray .actions { position: static; }
+    .tray #fold { color: var(--blue); }
+    .tray #fold svg { transform: rotate(180deg); }
+    .tray .bar { cursor: pointer; pointer-events: auto; }
+    .menu { position: absolute; right: 0; top: 50px; padding: 5px; border-radius: 15px; box-shadow: 0 6px 20px #0004; }
+    .menu button { display: block; width: 100%; padding: 10px 13px; text-align: left; border-radius: 10px; font-size: 14px; }
+    .search { padding-left: 13px; width: 100%; }
+    .search input { flex: 1; min-width: 0; font-size: 16px; outline: none; }
+    .search output { color: var(--muted); font-size: 12px; }
+    .search .icon { width: 31px; }
+    .bar:has(.search:not([hidden])) > :not(.search) { display: none; }
+    #feed { height: 100%; overflow-y: auto; overscroll-behavior: contain; overflow-anchor: none; scrollbar-width: thin; scrollbar-color: #708ca95e transparent; scroll-padding-top: var(--bar); outline: none; }
+    .column { display: flex; flex-direction: column; min-height: 100%; max-width: 730px; margin: auto; padding: var(--bar) clamp(13px, 5vw, 42px) 12px; }
+    .start { margin-top: auto; height: 32px; display: grid; place-items: center; color: var(--muted); font-size: 12px; }
+    .start:has(#return:not([hidden])) { display: flex; justify-content: center; gap: 6px; }
+    .start button { font-size: 13px; color: var(--blue); padding: 6px 10px; }
+    .date { display: block; width: fit-content; margin: 7px auto 15px; border-radius: 20px; padding: 4px 12px; font-size: 12px; font-weight: 500; background: #101b25; color: #c1d5e7; }
+    .post { overflow-wrap: anywhere; scroll-margin-top: 10px; }
+    .post:not(:last-child) { border-bottom: 1px solid #a6c7ea20; padding-bottom: 15px; margin-bottom: 16px; }
+    .ask { color: var(--blue); background: #20394e; padding: 5px 10px; font-size: 13px; border-radius: 16px; }
+    body:not(.interactive) .ask { display: none; }
+    .interactive article { cursor: pointer; }
+    .post.selected { background: #1d3448; border-radius: 6px; outline: 2px solid #43b7ff; outline-offset: 4px; }
+    .post.match { box-shadow: -6px 0 #18232e, -9px 0 var(--blue); }
+    .text { white-space: pre-wrap; }
+    a { color: var(--blue); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    code { color: #94dafa; font-size: .92em; }
+    .preview { margin-top: 7px; padding: 5px 6px; width: min(100%, 316px); background: #1d303e; border-left: 3px solid #30a0bb; border-radius: 6px; color: inherit; font-size: .97em; display: grid; gap: 2px; }
+    .preview:hover { text-decoration: none; background: #213747; }
+    .preview b { color: #39b6d2; font-weight: 550; }
+    .preview strong { font-weight: 500; }
+    .photo { width: min(100%, 420px); height: auto; display: block; border-radius: 8px; margin-bottom: 8px; }
+    .preview .photo { width: 100%; margin: 5px 0 0; border-radius: 5px; }
+    .attachment { display: block; font-size: 14px; color: var(--muted); margin-bottom: 5px; }
+    .foot, .stats, .reactions, .reaction, .comments { display: flex; flex-wrap: wrap; align-items: center; }
+    .foot { gap: 5px; margin-top: 9px; }
+    .reactions { gap: 5px; }
+    .reaction { background: #20394e; border-radius: 18px; font-size: 13px; padding: 4px 10px; gap: 5px; }
+    .reaction span { font-size: 16px; line-height: 1.18; font-variant-emoji: emoji; }
+    @media (max-width: 430px) {
+      .reaction { padding: 4px 8px; font-size: 12px; gap: 4px; }
+      .reactions { gap: 4px; }
+    }
+    .stats { margin-left: auto; font-size: 12px; gap: 4px; color: var(--muted); }
+    .stats svg { width: 15px; height: 15px; }
+    .stats time { margin-left: 3px; }
+    .open { width: 27px; height: 26px; color: #8eb3cf; }
+    .open svg { width: 18px; height: 18px; }
+    .comments { width: 100%; color: var(--blue); margin-top: 8px; gap: 8px; font-size: 14px; padding: 10px 0 3px; border-top: 1px solid #a6c7ea28; }
+    .comments svg:last-child { margin-left: auto; width: 16px; }
+    #latest { position: absolute; bottom: 12px; right: 12px; width: 42px; height: 42px; background: #223b51; box-shadow: 0 2px 10px #0004; }
+    #notice { position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%); padding: 7px 12px; color: white; font-size: 13px; text-align: center; width: max-content; max-width: 90%; }
+    @media (min-width: 480px) { #find { display: grid; } #menu-find { display: none; } }
+    @media (min-width: 650px) {
+      :root { font-size: 14px; line-height: 1.25; }
+      .profile { flex: 0 1 270px; }
+      .pin { display: flex; }
+      #menu-pin { display: none; }
+      .column { padding-inline: 52px; }
+      .actions { padding-inline: 6px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="bar">
+    <div class="profile glass">
+      <div id="avatar" class="avatar" aria-hidden="true">F</div>
+      <div class="label"><h1 id="channel">FastNews</h1><span id="subtitle" class="subtitle">@fastnewsdev</span></div>
+    </div>
+    <button class="pin glass" id="pin" hidden>
+      <div class="label"><strong>Закреплённое сообщение</strong><span></span></div>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h6M3 14h5M3 19h8M14 4h6l-1 7 3 3v1H12v-1l3-3-1-7ZM17 15v6"/></svg>
+    </button>
+    <div class="actions glass">
+      <button class="icon" id="find" aria-label="Поиск" title="Поиск">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7.5"/><path d="m16 16 6 6"/></svg>
+      </button>
+      <button class="icon" id="fold" aria-label="Свернуть ленту" title="Свернуть ленту" aria-expanded="true" aria-controls="feed" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 9 7 7 7-7"/></svg>
+      </button>
+      <button class="icon" id="display" aria-label="На весь экран" title="На весь экран" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H4v5m11-5h5v5m-5 11h5v-5M4 15v5h5"/></svg>
+      </button>
+      <button class="icon" id="more" aria-expanded="false" aria-controls="menu" aria-label="Меню канала">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/></svg>
+      </button>
+    </div>
+    <div class="glass menu" id="menu" hidden>
+      <button id="menu-find">Поиск по ленте</button>
+      <button id="menu-pin" hidden>Закреплённое сообщение</button>
+      <button id="refresh">Обновить ленту</button>
+      <button id="original" hidden>Открыть в Telegram</button>
+    </div>
+    <div class="search glass" id="search" hidden>
+      <input id="query" aria-label="Поиск по загруженным постам" placeholder="Поиск по загруженным постам">
+      <output id="matches"></output>
+      <button class="icon" id="prev" aria-label="Предыдущий результат">↑</button>
+      <button class="icon" id="next" aria-label="Следующий результат">↓</button>
+      <button class="icon" id="close" aria-label="Закрыть поиск">×</button>
+    </div>
+  </header>
+  <main id="feed" tabindex="0" aria-label="Лента канала. Листайте вверх к старым публикациям">
+    <div class="column">
+      <div class="start">
+        <span id="status" role="status">Загрузка…</span>
+        <button id="return" hidden>← Назад</button>
+        <button id="older" hidden>Загрузить предыдущие</button>
+      </div>
+      <div id="posts"></div>
+    </div>
+  </main>
+  <button class="glass icon" id="latest" aria-label="К последним сообщениям" hidden>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 9 7 7 7-7"/></svg>
+  </button>
+  <div id="notice" class="glass" role="status" hidden></div>
+  <template id="post-template">
+    <article class="post">
+      <p class="text"></p>
+      <div class="foot">
+        <div class="reactions"></div>
+        <button class="ask">Спросить AI</button>
+        <div class="stats">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+          <span class="views"></span><time></time>
+          <button class="icon open" title="Открыть в Telegram" aria-label="Открыть в Telegram" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4v5C6 9 3 13 3 20c3-4 6-5 11-5v5l8-8Z"/></svg>
+          </button>
+        </div>
+      </div>
+      <button class="comments" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11a9 8 0 0 1-9 8 12 12 0 0 1-4-1l-5 2 1.5-5A9 8 0 1 1 21 11Z"/></svg>
+        <span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
+      </button>
+    </article>
+  </template>
+  <script type="module">
+    import { App } from '@modelcontextprotocol/ext-apps';
+    import { registerFeedTool } from './tool.js';
+
+    const app = new App({ name: 'AG2gram Reader', version: '1.0.0' }, {
+      tools: {}, availableDisplayModes: ['inline', 'fullscreen', 'pip'],
+    }, { autoResize: false });
+    const $ = selector => document.querySelector(selector);
+    const feed = $('#feed'), posts = $('#posts'), older = $('#older'), statusLine = $('#status');
+    const channelUrl = 'https://t.me/fastnewsdev';
+    const number = new Intl.NumberFormat('ru-RU');
+    const plural = new Intl.PluralRules('ru');
+    const shown = new Map();
+    let selected = 0, filter = null, interactive = false, reporting, executing = false;
+    const undo = [], timeline = new Set();
+    let live = false;
+    let next = 0, busy = false, paused = false, atBottom = true, retryBefore = 0;
+    let noticeTimeout;
+
+    function count(value, one, few, many) {
+      const forms = { one, few, many };
+      return `${number.format(value)} ${forms[plural.select(value)] || many}`;
+    }
+    function notice(text) {
+      const toast = $('#notice');
+      toast.textContent = text;
+      toast.hidden = false;
+      clearTimeout(noticeTimeout);
+      noticeTimeout = setTimeout(() => { toast.hidden = true; }, 2500);
+    }
+    async function openLink(url) {
+      try {
+        const result = await app.openLink({ url });
+        if (result?.isError) throw new Error();
+      } catch {
+        try {
+          await navigator.clipboard.writeText(url);
+          notice('Ссылка скопирована');
+        } catch { notice('Не удалось открыть ссылку'); }
+      }
+    }
+    function link(url) {
+      if (!/^https?:\/\//i.test(url)) return null;
+      const a = document.createElement('a');
+      a.href = url;
+      a.onclick = event => { event.preventDefault(); openLink(url); };
+      return a;
+    }
+    function element(tag, text, className = '') {
+      const node = document.createElement(tag);
+      node.textContent = text;
+      node.className = className;
+      return node;
+    }
+    // Only create known elements. Telegram entity offsets are JS string indices.
+    function renderText(target, text, entities = []) {
+      let cursor = 0;
+      for (const { offset, length, kind, url } of entities) {
+        if (offset < cursor || !length) continue;
+        const value = text.slice(offset, offset + length);
+        const tag = { bold: 'strong', italic: 'em', code: 'code' }[kind];
+        const node = tag ? document.createElement(tag) : link(url || value);
+        if (!node) continue;
+        node.textContent = value;
+        target.append(text.slice(cursor, offset), node);
+        cursor = offset + length;
+      }
+      target.append(text.slice(cursor));
+    }
+    function renderPost(post, live) {
+      const row = $('#post-template').content.firstElementChild.cloneNode(true);
+      row.id = 'post-' + post.id;
+      row.onclick = event => {
+        if (!interactive || event.target.closest('button,a') || window.getSelection()?.toString()) return;
+        choose(selected === post.id ? 0 : post.id);
+        report();
+      };
+      const ask = row.querySelector('.ask');
+      ask.onclick = async () => {
+        if (!interactive || executing) return;
+        ask.disabled = true;
+        try {
+          choose(post.id);
+          await report();
+          if (app.getHostContext().displayMode === 'fullscreen') await app.requestDisplayMode({ mode: 'inline' });
+          const response = await app.sendMessage({ role: 'user', content: [{ type: 'text', text: `О чём пост №${post.id}?` }] });
+          if (response.isError) throw new Error();
+        } catch { notice('Не удалось отправить вопрос'); }
+        finally { ask.disabled = false; }
+      };
+      const date = new Date(post.timestamp * 1000);
+      const [day, time] = post.date ? post.date.split(' · ') : [
+        date.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: date.getFullYear() === new Date().getFullYear() ? undefined : 'numeric' }),
+        date.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }),
+      ];
+      row.dataset.day = day;
+      row.querySelector('time').textContent = time;
+      row.querySelector('.views').textContent = number.format(post.views);
+      const text = row.querySelector('.text');
+      renderText(text, post.text, post.entities);
+      const card = post.preview && link(post.preview.url);
+      if (card) {
+        card.className = 'preview';
+        const { site, title, description, url } = post.preview;
+        card.append(element('b', site || url));
+        if (title) card.append(element('strong', title));
+        if (description) card.append(element('span', description));
+        text.after(card);
+      }
+      if (post.image?.src.startsWith('data:image/jpeg;base64,')) {
+        const img = new Image(post.image.width, post.image.height);
+        img.className = 'photo';
+        img.alt = post.media || '';
+        img.src = post.image.src;
+        if (card) card.append(img);
+        else text.before(img);
+      } else if (post.media) text.before(element('span', post.media, 'attachment'));
+      for (const [emoji, value] of post.reactions || []) {
+        const chip = element('span', number.format(value), 'reaction');
+        chip.prepend(element('span', emoji === '❤' ? '❤️' : emoji));
+        row.querySelector('.reactions').append(chip);
+      }
+      if (live) {
+        const open = row.querySelector('.open');
+        open.hidden = false;
+        open.onclick = () => openLink(`${channelUrl}/${post.id}`);
+        if (post.comments != null) {
+          const comments = row.querySelector('.comments');
+          comments.hidden = false;
+          comments.querySelector('span').textContent = post.comments ? count(post.comments, 'комментарий', 'комментария', 'комментариев') : 'Комментировать';
+          const thread = post.lastComment ? `?comment=${post.lastComment}` : '';
+          comments.onclick = () => openLink(`${channelUrl}/${post.id}${thread}`);
+        }
+      }
+      return row;
+    }
+
+    function renderHeader(page) {
+      $('#channel').textContent = page.title;
+      $('#subtitle').textContent = page.subscribers ? count(page.subscribers, 'подписчик', 'подписчика', 'подписчиков') : '@fastnewsdev';
+      $('#original').hidden = page.mode !== 'live';
+      const avatar = $('#avatar');
+      avatar.textContent = page.title[0];
+      if (page.avatar?.startsWith('data:image/jpeg;base64,')) {
+        const img = new Image(34, 34);
+        img.src = page.avatar;
+        avatar.replaceChildren(img);
+      }
+      $('#pin').hidden = $('#menu-pin').hidden = !page.pin;
+      if (page.pin) {
+        $('#pin span').textContent = page.pin.text;
+        $('#pin').onclick = $('#menu-pin').onclick = () => openLink(`${channelUrl}/${page.pin.id}`);
+      }
+    }
+    function cache(post) {
+      if (!Number.isSafeInteger(post.id) || post.id <= 0) return;
+      if (!shown.has(post.id)) shown.set(post.id, { post, row: renderPost(post, live) });
+      return shown.get(post.id).row;
+    }
+    function prepend(page) {
+      // Insert oldest first in the DOM. Keep the existing first message at
+      // exactly the same screen coordinate, including a merged day separator.
+      const anchor = posts.querySelector('article');
+      const previousY = anchor?.getBoundingClientRect().top;
+      const fragment = document.createDocumentFragment();
+      let day;
+      for (const post of [...page.posts].reverse()) {
+        const row = cache(post);
+        if (!row || timeline.has(post.id)) continue;
+        if (day !== row.dataset.day) {
+          day = row.dataset.day;
+          fragment.append(element('div', day, 'date'));
+        }
+        fragment.append(row);
+        timeline.add(post.id);
+      }
+      if (day && day === anchor?.dataset.day) posts.firstElementChild.remove();
+      posts.prepend(fragment);
+      if (anchor) feed.scrollTop += anchor.getBoundingClientRect().top - previousY;
+      else feed.scrollTop = feed.scrollHeight;
+    }
+    let loading;
+    function load(before = 0) {
+      if (!busy) loading = loadPage(before);
+      return loading;
+    }
+    async function loadPage(before) {
+      busy = true;
+      older.hidden = true;
+      $('#refresh').disabled = true;
+      statusLine.textContent = 'Загрузка…';
+      try {
+        const result = await app.callServerTool({ name: 'get_posts', arguments: { before } });
+        const page = result?.structuredContent;
+        if (result?.isError || !Array.isArray(page?.posts)) throw new Error();
+        if (!before) {
+          renderHeader(page);
+          posts.replaceChildren();
+          live = page.mode === 'live';
+          timeline.clear();
+          shown.clear();
+          undo.length = 0;
+          filter = null;
+          $('#return').hidden = true;
+          selected = 0;
+          atBottom = true;
+        }
+        const cursor = page.next_before;
+        next = Number.isSafeInteger(cursor) && cursor > 0 && (!before || cursor < before) ? cursor : 0;
+        statusLine.textContent = next ? '' : page.posts.length || shown.size ? 'Начало канала' : 'Пока нет публикаций';
+        older.hidden = !next;
+        prepend(page);
+        paused = false;
+      } catch {
+        paused = true;
+        retryBefore = before;
+        statusLine.textContent = '';
+        older.hidden = false;
+        notice('Не удалось загрузить ленту');
+      } finally {
+        busy = false;
+        older.textContent = paused ? 'Повторить' : 'Загрузить предыдущие';
+        $('#refresh').disabled = false;
+      }
+      syncScroll();
+    }
+    function syncScroll() {
+      if (folded || feed.clientHeight <= 58) return;
+      const gap = feed.scrollHeight - feed.clientHeight - feed.scrollTop;
+      atBottom = gap < 4;
+      $('#latest').hidden = gap < 160;
+      if (next && !filter && !executing && !paused && !busy && feed.scrollTop < 90) load(next);
+      clearTimeout(reporting);
+      if (interactive && !executing) reporting = setTimeout(() => report()?.catch(() => {}), 180);
+    }
+    feed.addEventListener('scroll', syncScroll, { passive: true });
+    new ResizeObserver(() => {
+      if (folded || feed.clientHeight <= 58) return;
+      feed.style.setProperty('--reader-height', `${feed.clientHeight}px`);
+      if (atBottom) feed.scrollTop = feed.scrollHeight;
+      syncScroll();
+    }).observe(feed);
+    older.onclick = () => load(paused ? retryBefore : next);
+    $('#latest').onclick = () => feed.scrollTo({ top: feed.scrollHeight, behavior: 'smooth' });
+    $('#refresh').onclick = () => load();
+    $('#original').onclick = () => openLink(channelUrl);
+
+    function menu(open) {
+      $('#menu').hidden = !open;
+      $('#more').setAttribute('aria-expanded', String(open));
+    }
+    $('#more').onclick = () => menu($('#menu').hidden);
+    document.addEventListener('click', event => { if (!event.target.closest('#more')) menu(false); });
+    function search(step = 0) {
+      const term = $('#query').value.trim().toLowerCase();
+      const rows = term ? [...posts.querySelectorAll('article')].filter(row => row.querySelector('.text').textContent.toLowerCase().includes(term)) : [];
+      const active = $('.match');
+      active?.classList.remove('match');
+      const index = step && rows.length ? (rows.indexOf(active) + step + rows.length) % rows.length : rows.length - 1;
+      $('#matches').textContent = rows.length ? `${index + 1}/${rows.length}` : term ? '0' : '';
+      if (rows.length) {
+        rows[index].classList.add('match');
+        rows[index].scrollIntoView({ block: 'start' });
+      }
+    }
+    $('#find').onclick = $('#menu-find').onclick = () => { $('#search').hidden = false; $('#query').focus(); };
+    $('#query').oninput = () => { search(); syncScroll(); };
+    $('#prev').onclick = () => search(-1);
+    $('#next').onclick = () => search(1);
+    $('#close').onclick = () => { $('#search').hidden = true; $('#query').value = ''; search(); syncScroll(); };
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape') { menu(false); $('#close').click(); }
+    });
+    function choose(id) {
+      shown.get(selected)?.row.classList.remove('selected');
+      selected = id;
+      shown.get(id)?.row.classList.add('selected');
+    }
+    function visible() {
+      const top = $('.bar').getBoundingClientRect().bottom;
+      return [...posts.querySelectorAll('article')].filter(row => {
+        const box = row.getBoundingClientRect();
+        return box.bottom > top && box.top < feed.clientHeight;
+      }).map(row => Number(row.id.slice(5)));
+    }
+    function report() {
+      if (!interactive) return;
+      return app.updateModelContext({ structuredContent: {
+        channel: 'fastnewsdev', selected, visible: visible(), loaded: shown.size,
+        view: filter?.label || 'Лента', find: $('#query').value.slice(0, 100),
+      } });
+    }
+    function summary(id) {
+      const { post } = shown.get(id);
+      return { id, views: post.views, date: post.date || new Date(post.timestamp * 1000).toISOString(),
+        reactions: (post.reactions || []).reduce((n, pair) => n + pair[1], 0) };
+    }
+    function remember() {
+      const anchor = visible()[0];
+      undo.push({ filter, selected, anchor, offset: shown.get(anchor)?.row.getBoundingClientRect().top });
+      if (undo.length > 16) undo.shift();
+    }
+    function display(view, id = 0) {
+      filter = view;
+      $('#close').click();
+      const ids = view ? view.ids : [...timeline].sort((a, b) => a - b);
+      const fragment = document.createDocumentFragment();
+      let day;
+      for (const key of ids) {
+        const { row } = shown.get(key);
+        if (row.dataset.day !== day) {
+          day = row.dataset.day;
+          fragment.append(element('div', day, 'date'));
+        }
+        fragment.append(row);
+      }
+      posts.replaceChildren(fragment);
+      choose(id);
+      $('#return').hidden = !view;
+      older.hidden = !!view || !next;
+      statusLine.textContent = view ? `${view.label} · ${ids.length}` : next ? '' : 'Начало канала';
+      feed.scrollTop = view ? 0 : feed.scrollHeight;
+    }
+    function words(text) {
+      return new Set(text.toLowerCase().match(/[\p{L}\d]{3,}/gu)?.filter(w => !['это','как','что','для','или','уже','его','при','все','так','про','the','and','with'].includes(w)));
+    }
+    async function control({ action, postId, query, metric, limit }) {
+      const target = postId || selected || visible()[0];
+      if (['inspect', 'select', 'related'].includes(action) && !shown.has(target)) return { error: 'Выбери загруженный пост' };
+      if (action === 'inspect') {
+        choose(target);
+        return { ...summary(target), text: shown.get(target).post.text.slice(0, 5000) };
+      }
+      if (action === 'select') {
+        if (!shown.get(target).row.isConnected) return { error: 'Пост вне текущей выборки' };
+        remember();
+        choose(target);
+        shown.get(target).row.scrollIntoView({ block: 'start' });
+      } else if (action === 'back') {
+        const saved = undo.pop();
+        if (!saved) return { error: 'Нет предыдущего состояния' };
+        display(saved.filter, saved.selected);
+        if (saved.anchor) feed.scrollTop += shown.get(saved.anchor).row.getBoundingClientRect().top - saved.offset;
+      } else if (action === 'latest' || action === 'reset') {
+        remember();
+        display(null);
+      } else if (['search', 'sort', 'related'].includes(action)) {
+        if (action === 'search' && !query.trim()) return { error: 'Нужен поисковый запрос' };
+        if (!filter && !(live && action === 'search')) {
+          for (let i = 0; next && !paused && timeline.size < 18 && i < 2; i++) await load(next);
+        }
+        let ids = [...timeline].sort((a, b) => b - a);
+        let more = !!next;
+        let label;
+        if (action === 'search') {
+          const term = query.trim().toLowerCase();
+          if (live) {
+            const response = await app.callServerTool({ name: 'get_posts', arguments: { query: term } });
+            const page = response.structuredContent;
+            if (response.isError || !Array.isArray(page?.posts)) throw new Error();
+            ids = page.posts.filter(cache).map(post => post.id);
+            more = !!page.next_before;
+          } else {
+            ids = ids.filter(id => shown.get(id).post.text.toLowerCase().includes(term));
+          }
+          label = `Поиск: ${query.slice(0, 30)}`;
+        } else if (action === 'related') {
+          ids = [...shown.keys()];
+          const source = words(shown.get(target).post.text);
+          const scores = new Map(ids.filter(id => id < target).map(id => {
+            const other = words(shown.get(id).post.text);
+            return [id, [...other].filter(w => source.has(w)).length / Math.sqrt(other.size || 1)];
+          }));
+          ids = ids.filter(id => scores.get(id) > 0).sort((a, b) => scores.get(b) - scores.get(a));
+          label = `Похожие на №${target}`;
+        } else {
+          ids = filter ? [...filter.ids] : ids;
+          more = filter?.more ?? more;
+          ids.sort((a, b) => metric === 'date' ? b - a : summary(b)[metric] - summary(a)[metric]);
+          label = { views: 'По просмотрам', reactions: 'По реакциям', date: 'По дате' }[metric];
+        }
+        remember();
+        display({ label, ids: limit > 0 ? ids.slice(0, limit) : ids, more, sample: ids.length });
+      }
+      const ids = filter?.ids ?? [...timeline].sort((a, b) => b - a);
+      return { view: filter?.label || 'Лента', sample: filter?.sample ?? ids.length, more: filter?.more ?? !!next,
+        count: ids.length, selected, first: ids.slice(0, 12).map(summary) };
+    }
+    $('#return').onclick = async () => {
+      if (executing || busy) return;
+      await control({ action: 'back' });
+      await report();
+    };
+    let folded = false;
+    const fold = $('#fold');
+    fold.onclick = async () => {
+      try {
+        const mode = app.getHostContext().displayMode === 'inline' ? 'pip' : 'inline';
+        await app.requestDisplayMode({ mode });
+      } catch { notice('Не удалось изменить размер ленты'); }
+    };
+    $('.bar').addEventListener('click', event => {
+      if (folded && !event.target.closest('button')) fold.click();
+    });
+    registerFeedTool(app, async command => {
+      if (executing) return { error: 'Лента занята' };
+      executing = true;
+      clearTimeout(reporting);
+      try {
+        await initialPage;
+        await loading;
+        if (paused && !shown.size) throw new Error();
+        const result = await control(command);
+        await report()?.catch(() => notice('Не удалось обновить контекст'));
+        return result;
+      } finally {
+        executing = false;
+      }
+    });
+    function updateFoldLabel() {
+      fold.title = document.body.classList.contains('fullscreen') ? 'Вернуть на половину экрана'
+        : folded ? 'Развернуть ленту' : 'Свернуть ленту';
+      fold.setAttribute('aria-label', fold.title);
+    }
+    function syncDisplay() {
+      const context = app.getHostContext();
+      folded = context.displayMode === 'pip';
+      fold.hidden = context.displayMode !== 'fullscreen' && !context.availableDisplayModes?.includes('pip');
+      document.body.classList.toggle('tray', folded);
+      fold.setAttribute('aria-expanded', String(!folded));
+      if (!folded) requestAnimationFrame(syncScroll);
+      document.body.classList.toggle('fullscreen', context.displayMode === 'fullscreen');
+      updateFoldLabel();
+      $('#display').hidden = !context.availableDisplayModes?.includes('fullscreen');
+    }
+    $('#display').onclick = () => app.requestDisplayMode({ mode: 'fullscreen' }).catch(() => notice('Полноэкранный режим недоступен'));
+    async function start() {
+      app.addEventListener('hostcontextchanged', syncDisplay);
+      await app.connect();
+      const caps = app.getHostCapabilities();
+      interactive = !!(caps?.message?.text && caps?.updateModelContext?.structuredContent);
+      document.body.classList.toggle('interactive', interactive);
+      syncDisplay();
+      await load();
+    }
+    const initialPage = start().catch(() => { statusLine.textContent = 'Нет связи с AG2gram'; });
+  </script>
+</body>
+</html>

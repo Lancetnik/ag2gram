@@ -38,6 +38,7 @@ app.use('*', async (c, next) => {
     }
     c.req.raw.headers.delete('x-ag2gram');
     c.header('Cache-Control', 'no-store');
+    if (c.req.path === '/api/mode') return c.json({ agent: process.env.AG2GRAM_AGENT === '1' });
   }
   await next();
 });

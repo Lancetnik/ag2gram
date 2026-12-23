@@ -11,6 +11,9 @@ importers:
       '@ag-ui/client':
         specifier: 1.0.5
         version: 1.0.5(zod@3.25.76)
+      '@copilotkit/mcp-apps-renderer':
+        specifier: 1.93.1
+        version: 1.93.1(@ag-ui/client@1.0.5(zod@3.25.76))(@ag-ui/core@1.0.5(zod@3.25.76))(@cfworker/json-schema@4.1.9)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(zod@3.25.76)
       '@copilotkit/react-core':
         specifier: 1.93.1
         version: 1.93.1(@cfworker/json-schema@4.1.9)(@types/mdast@4.0.4)(micromark-util-types@2.0.3)(micromark@4.0.3)(react-dom@19.3.1(react@19.3.1))(react-is@18.3.1)(react@19.3.1)(redux@5.0.1)(zod@3.25.76)
@@ -20,9 +23,18 @@ importers:
       '@hono/node-server':
         specifier: ^1.19.0
         version: 1.19.20(hono@4.13.28)
+      '@modelcontextprotocol/ext-apps':
+        specifier: 1.7.5
+        version: 1.7.5(@modelcontextprotocol/sdk@1.32.3(@cfworker/json-schema@4.1.9)(zod@3.25.76))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(zod@3.25.76)
+      '@modelcontextprotocol/sdk':
+        specifier: 1.32.3
+        version: 1.32.3(@cfworker/json-schema@4.1.9)(zod@3.25.76)
       '@tma.js/init-data-node':
         specifier: ^2.0.0
         version: 2.0.8
+      esbuild:
+        specifier: 0.28.2
+        version: 0.28.2
       hono:
         specifier: ^4.12.0
         version: 4.13.28

@@ -7,5 +7,5 @@ if [ "${1:-}" = "--live" ] && [ -z "${AG2GRAM_SESSION_DIR:-}" ]; then
 fi
 pnpm install --frozen-lockfile --ignore-scripts --config.auto-install-peers=false
 pnpm build
-exec uv run --no-project --python 3.13 --with 'ag2[ag-ui,mcp]==1.4.4' \
+exec uv run --no-project --python 3.13 --with 'ag2[ag-ui,mcp,openai]==1.4.4' \
   --with 'telethon==1.46.0' --with python-dotenv --with uvicorn python server.py "$@"
