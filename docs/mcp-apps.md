@@ -39,7 +39,7 @@ sequenceDiagram
     Host-->>Agent: count and ranked metadata, not the page
 ```
 
-A click on a post changes the context without an LLM call. **Спросить AI** sends a `ui/message` containing the post ID. The agent can then call `inspect` for that post. The host renders `inline` as split view, `fullscreen` as a modal, and `pip` as a compact tray. No mode change replaces the iframe.
+A click on a post changes the context without an LLM call. The summary button beside each post updates the selection first, then sends **Перескажи этот пост** via `ui/message`. The host marks this turn as a reader action in AG-UI metadata so the chat shows only the reply. The agent gets the ID from context and calls `inspect`. Manually typed messages stay visible even if the wording is identical. The host renders `inline` as split view, `fullscreen` as a modal, and `pip` as a compact tray. No mode change replaces the iframe.
 
 ## Where host-specific code remains
 
@@ -52,4 +52,4 @@ A click on a post changes the context without an LLM call. **Спросить AI
 
 `pnpm test` connects a real `App` and `AppBridge` using the SDK's paired in-memory transports. It verifies schema discovery, nested calls, separate context updates, one opening input across multiple commands, invalid input and error recovery. It does not need Telegram, a browser or an OpenAI key.
 
-For a browser check, run `./run.sh --agent` and ask **Открой Telegram и найди посты про MCP**. The fixture has three matches. Collapse the view, ask **Топ-2 по реакциям**, select №104, then ask **О чём этот пост?**. The answer should describe dark mode. **Верни как было** restores the three matches. Verify that fullscreen, tray and **Спросить AI** continue working in that same view.
+For a browser check, run `./run.sh --agent` and ask **Открой Telegram и найди посты про MCP**. The fixture has three matches. Collapse the view, ask **Топ-2 по реакциям**, select №104, then ask **О чём этот пост?**. The answer should describe dark mode. **Верни как было** restores the three matches. From fullscreen, tap the summary icon next to a different post. Check that the view returns to split mode, the selection changes and the summary appears in chat.

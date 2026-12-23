@@ -1,9 +1,9 @@
-import React, { useEffect, useEffectEvent, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { HttpAgent } from '@ag-ui/client';
 import { useCopilotKit, useFrontendTool } from '@copilotkit/react-core/v2';
 import { buildSandboxHTML } from '@copilotkit/mcp-apps-renderer';
 import { AppBridge, PostMessageTransport } from '@modelcontextprotocol/ext-apps/app-bridge';
-import { connectFeedTool } from './tool.js';
+import { connectFeedTool, summaryRequest } from './tool.js';
 
 const modes = ['inline', 'fullscreen', 'pip'];
 const hostContext = displayMode => ({ theme: 'dark', displayMode, availableDisplayModes: modes });
@@ -38,8 +38,8 @@ export function Reader({ viewer, headers, agent, interactive, onAsk, onSelected,
   const bridge = connection?.bridge;
   const [error, setError] = useState(false);
   const [attempt, setAttempt] = useState(0);
-  const ask = useEffectEvent(onAsk);
-  const ready = useEffectEvent(onReady);
+  const ask = React.useEffectEvent(onAsk);
+  const ready = React.useEffectEvent(onReady);
   const { resourceUri, serverId, serverHash } = viewer.content;
 
   function changeMode(next) {
@@ -49,7 +49,7 @@ export function Reader({ viewer, headers, agent, interactive, onAsk, onSelected,
     setMode(next);
     bridge?.setHostContext(hostContext(next));
   }
-  const display = useEffectEvent(changeMode);
+  const display = React.useEffectEvent(changeMode);
 
   useEffect(() => {
     if (bridge) ready();
@@ -87,7 +87,7 @@ export function Reader({ viewer, headers, agent, interactive, onAsk, onSelected,
     if (interactive) {
       session.onmessage = async ({ content }) => {
         const text = content[0]?.text;
-        if (!/^О чём пост №\d+\?$/.test(text) || agent.isRunning) return { isError: true };
+        if (text !== summaryRequest || agent.isRunning) return { isError: true };
         void ask(text);
         return {};
       };
@@ -133,7 +133,7 @@ export function Reader({ viewer, headers, agent, interactive, onAsk, onSelected,
   return <dialog ref={dialog} className={mode === 'pip' ? 'frame tray' : 'frame'} aria-label="Лента канала"
     onCancel={event => { event.preventDefault(); changeMode('inline'); }}>
     {!bridge && <div className="reader-status" role="status">{error
-      ? <button onClick={() => { setError(false); setAttempt(attempt + 1); }}>Не удалось открыть ленту. Повторить</button>
+      ? <button type="button" onClick={() => { setError(false); setAttempt(attempt + 1); }}>Не удалось открыть ленту. Повторить</button>
       : 'Открываю ленту…'}</div>}
     <iframe key={attempt} ref={iframe} sandbox={sandbox} title="Канал @fastnewsdev" />
     {interactive && bridge && <FeedTool tool={connection.tool} mode={mode} changeMode={changeMode} />}

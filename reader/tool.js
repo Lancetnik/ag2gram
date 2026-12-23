@@ -1,5 +1,7 @@
 import { z } from 'zod/v4';
 
+export const summaryRequest = 'Перескажи этот пост';
+
 // One schema on both sides of the sandbox. Never expose arbitrary tools from a view.
 const feedTool = {
   name: 'control_feed',

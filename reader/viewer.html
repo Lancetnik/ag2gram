@@ -72,9 +72,14 @@
     .date { display: block; width: fit-content; margin: 7px auto 15px; border-radius: 20px; padding: 4px 12px; font-size: 12px; font-weight: 500; background: #101b25; color: #c1d5e7; }
     .post { overflow-wrap: anywhere; scroll-margin-top: 10px; }
     .post:not(:last-child) { border-bottom: 1px solid #a6c7ea20; padding-bottom: 15px; margin-bottom: 16px; }
-    .ask { color: var(--blue); background: #20394e; padding: 5px 10px; font-size: 13px; border-radius: 16px; }
+    .interactive .column { padding-right: max(54px, 5vw); }
+    .interactive .post { position: relative; cursor: pointer; }
+    .ask { position: absolute; top: -5px; right: -51px; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; }
+    .ask::before, .ask svg { grid-area: 1 / 1; }
+    .ask::before { content: ''; width: 32px; height: 32px; border-radius: 50%; background: #08131d99; box-shadow: inset 0 0 0 1px #ffffff12; }
+    .ask:is(:hover, :focus-visible)::before { background: #2b465e; }
+    .ask:active { transform: scale(.92); }
     body:not(.interactive) .ask { display: none; }
-    .interactive article { cursor: pointer; }
     .post.selected { background: #1d3448; border-radius: 6px; outline: 2px solid #43b7ff; outline-offset: 4px; }
     .post.match { box-shadow: -6px 0 #18232e, -9px 0 var(--blue); }
     .text { white-space: pre-wrap; }
@@ -171,10 +176,15 @@
   <div id="notice" class="glass" role="status" hidden></div>
   <template id="post-template">
     <article class="post">
+      <button class="ask" aria-label="Пересказать пост в чате" title="Пересказать пост в чате">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M21 3l-7 7m0-5v5h5M3 21l7-7m0 5v-5H5" stroke-width="2.3"/>
+          <path fill="currentColor" stroke="none" d="M6 2l1.1 3.9L11 7 7.1 8.1 6 12 4.9 8.1 1 7l3.9-1.1ZM18 14l.9 3.1L22 18l-3.1.9L18 22l-.9-3.1L14 18l3.1-.9Z"/>
+        </svg>
+      </button>
       <p class="text"></p>
       <div class="foot">
         <div class="reactions"></div>
-        <button class="ask">Спросить AI</button>
         <div class="stats">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12Z"/><circle cx="12" cy="12" r="3"/></svg>
           <span class="views"></span><time></time>
@@ -191,7 +201,7 @@
   </template>
   <script type="module">
     import { App } from '@modelcontextprotocol/ext-apps';
-    import { registerFeedTool } from './tool.js';
+    import { registerFeedTool, summaryRequest } from './tool.js';
 
     const app = new App({ name: 'AG2gram Reader', version: '1.0.0' }, {
       tools: {}, availableDisplayModes: ['inline', 'fullscreen', 'pip'],
@@ -274,9 +284,9 @@
           choose(post.id);
           await report();
           if (app.getHostContext().displayMode === 'fullscreen') await app.requestDisplayMode({ mode: 'inline' });
-          const response = await app.sendMessage({ role: 'user', content: [{ type: 'text', text: `О чём пост №${post.id}?` }] });
+          const response = await app.sendMessage({ role: 'user', content: [{ type: 'text', text: summaryRequest }] });
           if (response.isError) throw new Error();
-        } catch { notice('Не удалось отправить вопрос'); }
+        } catch { notice('Не удалось запросить пересказ'); }
         finally { ask.disabled = false; }
       };
       const date = new Date(post.timestamp * 1000);

@@ -25,7 +25,10 @@ function Chat({ interactive, headers }) {
   const [ready, setReady] = useState(false);
   const [selected, setSelected] = useState(null);
   const viewer = agent.messages.find(m => m.role === 'activity' && m.activityType === 'mcp-apps');
-  const messages = agent.messages.filter(m => ['user', 'assistant'].includes(m.role) && typeof m.content === 'string' && m.content);
+  // Keep app actions in the agent's history without speaking for the user in the chat.
+  const messages = agent.messages.filter(m =>
+    (m.role === 'assistant' || (m.role === 'user' && m.metadata?.source !== 'reader')) &&
+    typeof m.content === 'string' && m.content);
   const running = busy || agent.isRunning;
   const history = useRef(null);
   useLayoutEffect(() => {
@@ -36,12 +39,12 @@ function Chat({ interactive, headers }) {
     return () => observer.disconnect();
   }, [viewer?.id, messages.length, messages.at(-1)?.content, running]);
 
-  async function run(text) {
+  async function run(text, metadata) {
     if (!isReady || running) return;
     setError(false);
     setBusy(true);
     try {
-      if (text) agent.addMessage({ id: crypto.randomUUID(), role: 'user', content: text });
+      if (text) agent.addMessage({ id: crypto.randomUUID(), role: 'user', content: text, metadata });
       await copilotkit.runAgent({ agent });
     } catch {
       setError(true);
@@ -86,7 +89,7 @@ function Chat({ interactive, headers }) {
       {error && <p role="alert" className="bubble">Не удалось получить ответ. Попробуй ещё раз.</p>}
     </section>
     {viewer && <Reader viewer={viewer} agent={agent} interactive={interactive} headers={headers}
-      onAsk={run} onSelected={setSelected} onReady={() => setReady(true)} />}
+      onAsk={text => run(text, { source: 'reader' })} onSelected={setSelected} onReady={() => setReady(true)} />}
     {(interactive || !agent.messages.length || error) && <div className="composer"><form onSubmit={send}>
       {selected && <small>№{selected}</small>}
       <input aria-label="Сообщение агенту" placeholder={!agent.messages.length ? 'Открой мне Telegram' : selected ? 'Спросить о посте' : 'Сообщение'} value={question} onChange={event => setQuestion(event.target.value)} />

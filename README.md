@@ -24,7 +24,7 @@ The default feed contains eight fictional posts. The UI is in Russian. The agent
 
 Set `OPENAI_API_KEY` in the server environment or in `~/.config/ag2gram/openai.env` (keep this file private, mode `0600`). Run `./run.sh --agent` with the fictional feed, or add `--agent` to the live command below. The agent uses `gpt-6-luna` via the Responses API with medium reasoning and `store=False`. API usage is billed to your OpenAI account. With a bot token, agent mode requires the live owner check.
 
-Try **Открой Telegram и найди посты про MCP** → **Покажи топ-3 по реакциям**. Tap a post, ask **А о чём этот?**, then **Что было раньше на ту же тему?** and **Верни меня назад**. **Спросить AI** sends a question directly from a post. Use the down chevron in the reader header to collapse it to a tray. Tap the tray to restore the split view, or use the fullscreen icon in the header to expand the reader. These transitions keep the same iframe.
+Try **Открой Telegram и найди посты про MCP** → **Покажи топ-3 по реакциям**. Tap a post, ask **А о чём этот?**, then **Что было раньше на ту же тему?** and **Верни меня назад**. Tap the arrows with sparkles beside any post to get a summary in the chat. Use the down chevron in the reader header to collapse it to a tray. Tap the tray to restore the split view, or use the fullscreen icon in the header to expand the reader. These transitions keep the same iframe.
 
 Live agent search requests up to 12 recent matches from Telegram. Sorting ranks the current selection or loaded timeline, not the entire channel. Related posts use word overlap among older loaded posts. The header's manual search only scans the current view.
 
