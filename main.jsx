@@ -73,7 +73,7 @@ function Chat({ interactive, headers }) {
     <header className="chat-head">
       <div className="identity">
         <img className="logo" src={avatar} alt="" />
-        <div><h1>AG2gram</h1><small>{running ? 'печатает…' : !isReady ? 'подключение…' : interactive ? 'GPT-6 Luna' : 'бот'}</small></div>
+        <div><h1>AG2Gram</h1><small>{running ? 'печатает…' : !isReady ? 'подключение…' : interactive ? 'GPT-6 Luna' : 'бот'}</small></div>
       </div>
       <button className="reset" onClick={() => location.reload()}>
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" aria-hidden="true">

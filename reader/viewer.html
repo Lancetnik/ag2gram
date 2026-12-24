@@ -35,7 +35,7 @@
     .bar { position: absolute; z-index: 3; inset: 6px 6px auto; display: flex; gap: 8px; align-items: center; pointer-events: none; }
     .bar > * { pointer-events: auto; }
     .profile, .pin, .actions, .search { display: flex; align-items: center; height: 44px; min-width: 0; }
-    .profile { flex: 1; padding: 4px 13px 4px 4px; gap: 8px; }
+    .profile { flex: 1; padding: 4px 13px 4px 4px; gap: 8px; container-type: inline-size; }
     .avatar { flex: none; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-weight: 600; background: linear-gradient(155deg,#48bebc,#286fa1); }
     .avatar img { width: 100%; height: 100%; border-radius: inherit; }
     .label { flex: 1; min-width: 0; }
@@ -64,8 +64,8 @@
     .search output { color: var(--muted); font-size: 12px; }
     .search .icon { width: 31px; }
     .bar:has(.search:not([hidden])) > :not(.search) { display: none; }
-    #feed { height: 100%; overflow-y: auto; overscroll-behavior: contain; overflow-anchor: none; scrollbar-width: thin; scrollbar-color: #708ca95e transparent; scroll-padding-top: var(--bar); outline: none; }
-    .column { display: flex; flex-direction: column; min-height: 100%; max-width: 730px; margin: auto; padding: var(--bar) clamp(13px, 5vw, 42px) 12px; }
+    #feed { position: absolute; inset: var(--bar) 0 0; overflow-y: auto; overscroll-behavior: contain; overflow-anchor: none; scrollbar-width: thin; scrollbar-color: #708ca95e transparent; outline: none; }
+    .column { display: flex; flex-direction: column; min-height: 100%; max-width: 730px; margin: auto; padding: 0 clamp(13px, 5vw, 42px) 12px; }
     .start { margin-top: auto; height: 32px; display: grid; place-items: center; color: var(--muted); font-size: 12px; }
     .start:has(#return:not([hidden])) { display: flex; justify-content: center; gap: 6px; }
     .start button { font-size: 13px; color: var(--blue); padding: 6px 10px; }
@@ -99,6 +99,11 @@
     .reaction { background: #20394e; border-radius: 18px; font-size: 13px; padding: 4px 10px; gap: 5px; }
     .reaction span { font-size: 16px; line-height: 1.18; font-variant-emoji: emoji; }
     @media (max-width: 430px) {
+      .bar { gap: 5px; }
+      .profile { padding-right: 7px; gap: 6px; }
+      .actions { padding-inline: 1px; }
+      .actions > .icon { width: 33px; }
+      h1 { font-size: 13px; }
       .reaction { padding: 4px 8px; font-size: 12px; gap: 4px; }
       .reactions { gap: 4px; }
     }
@@ -111,6 +116,9 @@
     .comments svg:last-child { margin-left: auto; width: 16px; }
     #latest { position: absolute; bottom: 12px; right: 12px; width: 42px; height: 42px; background: #223b51; box-shadow: 0 2px 10px #0004; }
     #notice { position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%); padding: 7px 12px; color: white; font-size: 13px; text-align: center; width: max-content; max-width: 90%; }
+    @container (max-width: 226px) { .channel-detail { display: none; } }
+    #status { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    #return { flex: none; }
     @media (min-width: 480px) { #find { display: grid; } #menu-find { display: none; } }
     @media (min-width: 650px) {
       :root { font-size: 14px; line-height: 1.25; }
@@ -201,7 +209,7 @@
   </template>
   <script type="module">
     import { App } from '@modelcontextprotocol/ext-apps';
-    import { registerFeedTool, summaryRequest } from './tool.js';
+    import { rankPosts, registerFeedTool, summaryRequest } from './tool.js';
 
     const app = new App({ name: 'AG2gram Reader', version: '1.0.0' }, {
       tools: {}, availableDisplayModes: ['inline', 'fullscreen', 'pip'],
@@ -283,7 +291,7 @@
         try {
           choose(post.id);
           await report();
-          if (app.getHostContext().displayMode === 'fullscreen') await app.requestDisplayMode({ mode: 'inline' });
+          if (app.getHostContext().displayMode === 'fullscreen') await collapseFullscreen();
           const response = await app.sendMessage({ role: 'user', content: [{ type: 'text', text: summaryRequest }] });
           if (response.isError) throw new Error();
         } catch { notice('Не удалось запросить пересказ'); }
@@ -337,7 +345,14 @@
     }
 
     function renderHeader(page) {
-      $('#channel').textContent = page.title;
+      const channel = $('#channel');
+      channel.textContent = page.title;
+      if (page.mode === 'live') {
+        const name = page.title.split(' | ')[0];
+        channel.setAttribute('aria-label', page.title);
+        channel.textContent = name;
+        channel.append(element('span', page.title.slice(name.length), 'channel-detail'));
+      }
       $('#subtitle').textContent = page.subscribers ? count(page.subscribers, 'подписчик', 'подписчика', 'подписчиков') : '@fastnewsdev';
       $('#original').hidden = page.mode !== 'live';
       const avatar = $('#avatar');
@@ -435,10 +450,24 @@
       if (interactive && !executing) reporting = setTimeout(() => report()?.catch(() => {}), 180);
     }
     feed.addEventListener('scroll', syncScroll, { passive: true });
+    // A narrower split view wraps earlier posts onto more lines. Keep the
+    // selected post under the reader's eyes instead of preserving raw scrollTop.
+    let collapseAnchor;
+    async function collapseFullscreen() {
+      const row = posts.querySelector('.selected');
+      const offset = row && row.getBoundingClientRect().top - feed.getBoundingClientRect().top;
+      if (row && offset >= 0 && offset < feed.clientHeight) collapseAnchor = { row, offset };
+      try { await app.requestDisplayMode({ mode: 'inline' }); }
+      catch (error) { collapseAnchor = null; throw error; }
+    }
     new ResizeObserver(() => {
       if (folded || feed.clientHeight <= 58) return;
       feed.style.setProperty('--reader-height', `${feed.clientHeight}px`);
-      if (atBottom) feed.scrollTop = feed.scrollHeight;
+      if (collapseAnchor) {
+        const { row, offset } = collapseAnchor;
+        collapseAnchor = null;
+        feed.scrollTop += row.getBoundingClientRect().top - feed.getBoundingClientRect().top - Math.min(offset, feed.clientHeight / 3);
+      } else if (atBottom) feed.scrollTop = feed.scrollHeight;
       syncScroll();
     }).observe(feed);
     older.onclick = () => load(paused ? retryBefore : next);
@@ -478,10 +507,10 @@
       shown.get(id)?.row.classList.add('selected');
     }
     function visible() {
-      const top = $('.bar').getBoundingClientRect().bottom;
+      const { top, bottom } = feed.getBoundingClientRect();
       return [...posts.querySelectorAll('article')].filter(row => {
         const box = row.getBoundingClientRect();
-        return box.bottom > top && box.top < feed.clientHeight;
+        return box.bottom > top && box.top < bottom;
       }).map(row => Number(row.id.slice(5)));
     }
     function report() {
@@ -519,8 +548,10 @@
       choose(id);
       $('#return').hidden = !view;
       older.hidden = !!view || !next;
-      statusLine.textContent = view ? `${view.label} · ${ids.length}` : next ? '' : 'Начало канала';
+      const count = view && ids.length < view.sample ? `${ids.length} из ${view.sample}` : ids.length;
+      statusLine.textContent = view ? `${view.label} · ${count}` : next ? '' : 'Начало канала';
       feed.scrollTop = view ? 0 : feed.scrollHeight;
+      syncScroll();
     }
     function words(text) {
       return new Set(text.toLowerCase().match(/[\p{L}\d]{3,}/gu)?.filter(w => !['это','как','что','для','или','уже','его','при','все','так','про','the','and','with'].includes(w)));
@@ -552,9 +583,9 @@
         }
         let ids = [...timeline].sort((a, b) => b - a);
         let more = !!next;
-        let label;
+        let term = '', label;
         if (action === 'search') {
-          const term = query.trim().toLowerCase();
+          term = query.trim();
           if (live) {
             const response = await app.callServerTool({ name: 'get_posts', arguments: { query: term } });
             const page = response.structuredContent;
@@ -562,9 +593,8 @@
             ids = page.posts.filter(cache).map(post => post.id);
             more = !!page.next_before;
           } else {
-            ids = ids.filter(id => shown.get(id).post.text.toLowerCase().includes(term));
+            ids = ids.filter(id => shown.get(id).post.text.toLowerCase().includes(term.toLowerCase()));
           }
-          label = `Поиск: ${query.slice(0, 30)}`;
         } else if (action === 'related') {
           ids = [...shown.keys()];
           const source = words(shown.get(target).post.text);
@@ -577,11 +607,17 @@
         } else {
           ids = filter ? [...filter.ids] : ids;
           more = filter?.more ?? more;
-          ids.sort((a, b) => metric === 'date' ? b - a : summary(b)[metric] - summary(a)[metric]);
-          label = { views: 'По просмотрам', reactions: 'По реакциям', date: 'По дате' }[metric];
+          term = filter?.term || '';
+        }
+        const results = action === 'related'
+          ? { sample: ids.length, ids: ids.slice(0, limit || ids.length) }
+          : rankPosts(ids, summary, metric, limit);
+        if (action !== 'related') {
+          const order = { views: 'По просмотрам', reactions: 'По реакциям', date: 'По дате' }[metric];
+          label = term ? `${term.slice(0, 24)} · ${order.toLowerCase()}` : order;
         }
         remember();
-        display({ label, ids: limit > 0 ? ids.slice(0, limit) : ids, more, sample: ids.length });
+        display({ label, term, more, ...results });
       }
       const ids = filter?.ids ?? [...timeline].sort((a, b) => b - a);
       return { view: filter?.label || 'Лента', sample: filter?.sample ?? ids.length, more: filter?.more ?? !!next,
@@ -596,8 +632,9 @@
     const fold = $('#fold');
     fold.onclick = async () => {
       try {
-        const mode = app.getHostContext().displayMode === 'inline' ? 'pip' : 'inline';
-        await app.requestDisplayMode({ mode });
+        const mode = app.getHostContext().displayMode;
+        if (mode === 'fullscreen') await collapseFullscreen();
+        else await app.requestDisplayMode({ mode: mode === 'inline' ? 'pip' : 'inline' });
       } catch { notice('Не удалось изменить размер ленты'); }
     };
     $('.bar').addEventListener('click', event => {

@@ -2,6 +2,13 @@ import { z } from 'zod/v4';
 
 export const summaryRequest = 'Перескажи этот пост';
 
+// Rank the entire sample before limiting what the reader and the agent see.
+export function rankPosts(ids, summary, metric, limit) {
+  const ranked = ids.map(summary).sort((a, b) =>
+    metric === 'date' ? b.id - a.id : b[metric] - a[metric] || b.id - a.id);
+  return { sample: ranked.length, ids: ranked.slice(0, limit || ranked.length).map(post => post.id) };
+}
+
 // One schema on both sides of the sandbox. Never expose arbitrary tools from a view.
 const feedTool = {
   name: 'control_feed',
@@ -9,9 +16,9 @@ const feedTool = {
   inputSchema: z.object({
     action: z.enum(['search', 'sort', 'select', 'inspect', 'related', 'back', 'latest', 'reset', 'status']),
     query: z.string().max(100).describe('Search term, otherwise empty'),
-    metric: z.enum(['reactions', 'views', 'date']).describe('For sort only, otherwise date'),
+    metric: z.enum(['reactions', 'views', 'date']).describe('For search and sort: reactions for popularity, views for reach, otherwise date'),
     postId: z.number().int().nonnegative().describe('Loaded ID, 0 for current selection or visible post'),
-    limit: z.number().int().nonnegative().describe('For top N, otherwise 0'),
+    limit: z.number().int().nonnegative().describe('Number of posts to display for search, sort or related. 0 for all results'),
   }),
 };
 

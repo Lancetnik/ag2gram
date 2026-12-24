@@ -135,7 +135,8 @@ export function Reader({ viewer, headers, agent, interactive, onAsk, onSelected,
     {!bridge && <div className="reader-status" role="status">{error
       ? <button type="button" onClick={() => { setError(false); setAttempt(attempt + 1); }}>Не удалось открыть ленту. Повторить</button>
       : 'Открываю ленту…'}</div>}
-    <iframe key={attempt} ref={iframe} sandbox={sandbox} title="Канал @fastnewsdev" />
+    {/* biome-ignore lint/a11y/useIframeTitle: aria-label names the frame without a persistent WebView hover tooltip. */}
+    <iframe key={attempt} ref={iframe} sandbox={sandbox} aria-label="Канал @fastnewsdev" />
     {interactive && bridge && <FeedTool tool={connection.tool} mode={mode} changeMode={changeMode} />}
   </dialog>;
 }

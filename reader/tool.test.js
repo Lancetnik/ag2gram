@@ -3,10 +3,19 @@ import test from 'node:test';
 import { App } from '@modelcontextprotocol/ext-apps';
 import { AppBridge } from '@modelcontextprotocol/ext-apps/app-bridge';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
-import { connectFeedTool, registerFeedTool } from './tool.js';
+import { connectFeedTool, rankPosts, registerFeedTool } from './tool.js';
 
 const info = { name: 'test', version: '1' };
 const args = { action: 'search', query: 'MCP', limit: 0, metric: 'date', postId: 0 };
+
+test('search ranks all matches before limiting the visible posts', () => {
+  const ids = [105, 104, 103, 102];
+  const summary = id => ({ id, reactions: id === 102 ? 10 : 2, views: 200 - id });
+  assert.deepEqual(rankPosts(ids, summary, 'reactions', 2), { sample: 4, ids: [102, 105] });
+  assert.deepEqual(rankPosts(ids, summary, 'views', 2).ids, [102, 103]);
+  assert.deepEqual(rankPosts(ids, summary, 'date', 3).ids, [105, 104, 103]);
+  assert.deepEqual(rankPosts(ids, summary, 'date', 0).ids, ids);
+});
 
 async function pair(t, execute) {
   const app = new App(info, { tools: {} }, { autoResize: false });
